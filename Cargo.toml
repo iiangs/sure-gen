@@ -1,0 +1,20 @@
+[package]
+name = "sure-gen"
+version = "0.1.0"
+edition = "2021"
+description = "Decentralized insurance protocol for AI-generated content quality assurance"
+license = "MIT"
+
+[dependencies]
+sha2 = "0.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+actix-web = "4"
+actix-cors = "0.6"
+actix-files = "0.6"
+hex = "0.4"
+
+[[example]]
+name = "insurance_flow"
+path = "examples/insurance_flow.rs"

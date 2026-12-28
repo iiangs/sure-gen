@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sure-Gen | AI Prompt Insurance</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0a; color: #fff; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; padding: 40px 0; font-size: 2.5em; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .card { background: #1a1a1a; border-radius: 12px; padding: 24px; }
+        .card h2 { margin-bottom: 16px; font-size: 1.2em; color: #888; }
+        input, textarea { width: 100%; padding: 12px; margin: 8px 0; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #fff; font-size: 14px; }
+        button { width: 100%; padding: 14px; margin: 8px 0; background: linear-gradient(135deg, #667eea, #764ba2); border: none; border-radius: 8px; color: #fff; font-size: 16px; cursor: pointer; transition: transform 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .block-chain { margin-top: 40px; }
+        .block { background: #1a1a1a; border-left: 4px solid #667eea; padding: 16px; margin: 12px 0; border-radius: 8px; }
+        .block-header { display: flex; justify-content: space-between; color: #888; font-size: 12px; margin-bottom: 8px; }
+        .block-hash { font-family: monospace; color: #667eea; }
+        .status { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; margin-top: 8px; }
+        .status.active { background: #2d5016; color: #7dd856; }
+        .status.claimed { background: #501616; color: #d85656; }
+        .status.validated { background: #162d50; color: #567dd8; }
+        .chain-stats { display: flex; gap: 20px; margin-bottom: 20px; }
+        .stat { background: #2a2a2a; padding: 16px 24px; border-radius: 8px; }
+        .stat-value { font-size: 2em; font-weight: bold; color: #667eea; }
+        .stat-label { color: #888; font-size: 12px; }
+        pre { background: #2a2a2a; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sure-Gen</h1>
+        <p style="text-align: center; color: #888; margin-bottom: 40px;">Decentralized AI Prompt Insurance Protocol</p>
+        
+        <div class="grid">
+            <div class="card">
+                <h2>Create Policy</h2>
+                <textarea id="prompt" rows="4" placeholder="Enter your AI prompt..."></textarea>
+                <input type="number" id="premium" placeholder="Premium (token units)" value="100">
+                <button onclick="createPolicy()">Purchase Insurance</button>
+                <div id="policyResult"></div>
+            </div>
+            
+            <div class="card">
+                <h2>Process Inference</h2>
+                <input type="number" id="policyId" placeholder="Policy ID">
+                <textarea id="output" rows="4" placeholder="AI output content..."></textarea>
+                <input type="number" id="tokenCount" placeholder="Token count" value="10">
+                <button onclick="processInference()">Submit for Validation</button>
+                <div id="inferenceResult"></div>
+            </div>
+        </div>
+        
+        <div class="block-chain">
+            <h2 style="margin-bottom: 16px; color: #888;">Blockchain Ledger</h2>
+            <div class="chain-stats">
+                <div class="stat">
+                    <div class="stat-value" id="chainLength">1</div>
+                    <div class="stat-label">Blocks</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="chainValid">✓</div>
+                    <div class="stat-label">Chain Valid</div>
+                </div>
+            </div>
+            <div id="blocks"></div>
+        </div>
+    </div>
+
+    <script>
+        async function createPolicy() {
+            const prompt = document.getElementById('prompt').value;
+            const premium = document.getElementById('premium').value;
+            
+            const res = await fetch('/api/policy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt, premium: parseInt(premium) })
+            });
+            
+            const data = await res.json();
+            document.getElementById('policyResult').innerHTML = `
+                <div class="status active">Policy #${data.id} Created</div>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+            refreshChain();
+        }
+        
+        async function processInference() {
+            const policy_id = parseInt(document.getElementById('policyId').value);
+            const output = document.getElementById('output').value;
+            const token_count = parseInt(document.getElementById('tokenCount').value);
+            
+            const res = await fetch('/api/inference', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ policy_id, output, token_count })
+            });
+            
+            const data = await res.json();
+            const cls = data.valid ? 'validated' : 'claimed';
+            document.getElementById('inferenceResult').innerHTML = `
+                <div class="status ${cls}">${data.message}</div>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+            refreshChain();
+        }
+        
+        async function refreshChain() {
+            const res = await fetch('/api/chain');
+            const data = await res.json();
+            
+            document.getElementById('chainLength').textContent = data.length;
+            document.getElementById('chainValid').textContent = data.valid ? '✓' : '✗';
+            
+            const blocks = data.blocks.reverse().map(b => `
+                <div class="block">
+                    <div class="block-header">
+                        <span>Block #${b.index}</span>
+                        <span>${b.timestamp}</span>
+                        <span class="block-hash">${b.hash}...</span>
+                    </div>
+                    <div>${b.data}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('blocks').innerHTML = blocks;
+        }
+        
+        refreshChain();
+    </script>
+</body>
+</html>
